@@ -64,7 +64,11 @@ main{max-width:1100px;margin:0 auto;padding:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .card{position:relative;overflow:hidden;background:linear-gradient(180deg,#131a24,#0f141b);border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:9px}
 .row{display:flex;gap:11px;align-items:center}
-.avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;flex:none;color:#fff}
+.avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;flex:none;color:#fff;object-fit:cover;background:#222}
+.imgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.imgrow .avatar{width:56px;height:56px}
+.credit{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 0 8px}
+.credit a{color:var(--muted)}
 .name{font-family:var(--mono);font-weight:700;letter-spacing:-.01em;font-size:16px;word-break:break-word}
 .meta{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .badge{background:#333;border-radius:6px;padding:1px 7px;color:#ddd}
@@ -135,6 +139,7 @@ body.light .toast{background:#141a22;color:#fff}
       <div class="menu" id="menu">
         <button data-act="export">📋 Liste kopieren (Sicherung)</button>
         <button data-act="import">📥 Liste einfügen (Wiederherstellen)</button>
+        <button data-act="reloadImgs">🖼️ Alle Kanalbilder neu laden</button>
       </div>
     </div>
   </div>
@@ -165,6 +170,7 @@ body.light .toast{background:#141a22;color:#fff}
   <div class="info" id="info"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden></div>
+  <div class="credit">Kanalbilder über <a href="https://unavatar.io" target="_blank" rel="noopener">unavatar.io</a></div>
 </main>
 
 <!-- Kanal-Dialog -->
@@ -183,6 +189,14 @@ body.light .toast{background:#141a22;color:#fff}
     <div class="starpick" id="starpick"></div>
     <label for="fNote">Notiz</label>
     <textarea class="field" id="fNote" maxlength="500" placeholder="z. B. Neue Videos immer sonntags"></textarea>
+    <label>Kanalbild</label>
+    <div class="imgrow">
+      <span id="fImgPrev"></span>
+      <button type="button" class="btn small" id="fImgPick">📁 Eigenes Bild</button>
+      <button type="button" class="btn small" id="fImgDel">Entfernen</button>
+      <input type="file" id="fImgFile" accept="image/*" hidden>
+    </div>
+    <div class="hint">Wird automatisch von YouTube geladen, wenn ein Link mit @Name eingetragen ist.</div>
     <label class="check"><input type="checkbox" id="fFav"> ⭐ Als Favorit markieren</label>
     <div class="dlgbtns">
       <button type="button" class="btn" id="delBtn" style="margin-right:auto;color:#ff6b81" hidden>Löschen</button>
@@ -317,6 +331,75 @@ body.light .toast{background:#141a22;color:#fff}
     if(it) saveItem({...it, opens:(it.opens||0)+1, lastOpened:Date.now()});
   }));
 
+  // ---------- Kanalbilder ----------
+  let pendingImg = "", pendingOwn = false;
+  function avatarHtml(i, size){
+    const initial = (String(i.name).trim()[0]||"?").toUpperCase();
+    if(i.img) return `<img class="avatar" src="${esc(i.img)}" alt="" loading="lazy">`;
+    return `<div class="avatar" style="background:${colorFor(i.name)}">${esc(initial)}</div>`;
+  }
+  function drawImgPrev(){
+    const name = $("fName").value || "?";
+    $("fImgPrev").innerHTML = avatarHtml({name, img: pendingImg});
+    $("fImgDel").hidden = !pendingImg;
+  }
+  function ytKey(i){
+    const base = channelBase(i.url || buildUrl(i.link, i.name));
+    if(!base) return null;
+    const p = base.split("/").filter(Boolean);
+    const last = decodeURIComponent(p[p.length-1]);
+    if(last.startsWith("@")) return last;
+    if(/^UC[\w-]{22}$/.test(last)) return last;
+    if(p[p.length-2]==="user" || p[p.length-2]==="c") return last;
+    return null;
+  }
+  // Bild verkleinern (128 px) und als Daten-Text speichern → bleibt auch offline
+  function shrink(blob){
+    return new Promise((res, rej)=>{
+      const url = URL.createObjectURL(blob); const im = new Image();
+      im.onload = ()=>{ try{
+        const S=128, c=document.createElement("canvas"); c.width=c.height=S;
+        const g=c.getContext("2d"); const m=Math.min(im.width, im.height);
+        g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);
+        URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",0.85));
+      }catch(e){ rej(e); } };
+      im.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error("bild")); };
+      im.src = url;
+    });
+  }
+  const WEEK = 7*24*3600*1000;
+  let imgBusy = false;
+  async function loadMissingImages(force){
+    if(imgBusy) return; imgBusy = true;
+    let n = 0;
+    try{
+      for(const it of [...items]){
+        if(n>=25) break;                      // Tageslimit des Bilderdienstes schonen
+        if(it.img && !force) continue;
+        if(it.imgOwn) continue;
+        if(!force && it.imgFail && Date.now()-it.imgFail < WEEK) continue;
+        const key = ytKey(it); if(!key) continue;
+        n++;
+        try{
+          const r = await fetch("https://unavatar.io/youtube/"+encodeURIComponent(key).replace(/^%40/,"@")+"?fallback=false");
+          if(!r.ok) throw new Error("http "+r.status);
+          const img = await shrink(await r.blob());
+          const cur = items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, img, imgFail:0});
+        }catch(e){
+          const cur = items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, imgFail:Date.now()});
+        }
+      }
+    } finally { imgBusy = false; }
+    if(force) toast(n ? "Kanalbilder geladen" : "Keine Kanäle mit @Name gefunden");
+  }
+  $("fImgPick").addEventListener("click",()=>$("fImgFile").click());
+  $("fImgFile").addEventListener("change", async ()=>{
+    const f=$("fImgFile").files[0]; if(!f) return;
+    try{ pendingImg = await shrink(f); pendingOwn = true; drawImgPrev(); }catch(e){ toast("Bild konnte nicht gelesen werden"); }
+    $("fImgFile").value="";
+  });
+  $("fImgDel").addEventListener("click",()=>{ pendingImg=""; pendingOwn=false; drawImgPrev(); });
+
   // ---------- Hell / Dunkel ----------
   function applyTheme(t){
     document.body.classList.toggle("light", t==="light");
@@ -411,7 +494,9 @@ body.light .toast{background:#141a22;color:#fff}
   function starsHtml(n){ n=Number(n)||0; if(!n) return ""; let s=""; for(let i=1;i<=5;i++) s+= i<=n ? "★" : '<span class="off">★</span>'; return `<span class="stars">${s}</span>`; }
   function fmtDate(ts){ if(!ts) return ""; const d=new Date(ts); return d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}); }
 
+  let imgTimer=null;
   function render(){
+    clearTimeout(imgTimer); imgTimer=setTimeout(()=>{ if(mode!=="loading") loadMissingImages(false); }, 1500);
     renderChips();
     const q = $("q").value.trim().toLowerCase();
     let list = items.filter(i=>{
@@ -469,7 +554,7 @@ body.light .toast{background:#141a22;color:#fff}
     if(i.lastOpened) meta.push(`zuletzt ${fmtDate(i.lastOpened)}`);
     return `<div class="card"><div class="bar" style="background:${colorFor(i.cat||i.name)}"></div>
       <div class="row">
-        <div class="avatar" style="background:${colorFor(i.name)}">${esc(initial)}</div>
+        ${avatarHtml(i)}
         <div style="min-width:0;flex:1">
           <div class="name">${esc(i.name)}</div>
           <div class="meta">${meta.join("")}</div>
@@ -501,6 +586,8 @@ body.light .toast{background:#141a22;color:#fff}
     $("fNote").value = it ? (it.note||"") : "";
     $("fFav").checked = it ? !!it.fav : activeCat==="⭐ Favoriten";
     pickRating = it ? (it.rating||0) : 0;
+    pendingImg = it ? (it.img||"") : ""; pendingOwn = false;
+    drawImgPrev();
     drawStars();
     $("delBtn").hidden = !it;
     $("dlg").classList.add("show");
@@ -531,6 +618,10 @@ body.light .toast{background:#141a22;color:#fff}
       fav: $("fFav").checked,
       added: old ? (old.added||Date.now()) : Date.now()
     };
+    if(pendingImg){ it.img = pendingImg; it.imgOwn = !!pendingOwn || !!(old&&old.imgOwn&&old.img===pendingImg); }
+    else { delete it.img; delete it.imgOwn; }
+    if(old && old.link!==link && !it.imgOwn){ delete it.img; delete it.imgFail; }  // neuer Link → Bild neu laden
+    if(!pendingImg && old && old.img){ it.imgFail = Date.now()+1e12; } // bewusst entfernt: nicht automatisch neu laden
     closeAll();
     saveItem(it);
     toast(old ? "Änderungen gespeichert" : "„"+name+"“ hinzugefügt");
@@ -572,6 +663,7 @@ body.light .toast{background:#141a22;color:#fff}
     else if(act==="addFromSearch"){ openDlg(null, $("q").value.trim()); }
     else if(act==="export"){ $("menu").classList.remove("show"); openIO("export"); }
     else if(act==="import"){ $("menu").classList.remove("show"); openIO("import"); }
+    else if(act==="reloadImgs"){ $("menu").classList.remove("show"); toast("Kanalbilder werden geladen …"); loadMissingImages(true); }
   });
   $("addBtn").addEventListener("click",()=>openDlg());
   $("menuBtn").addEventListener("click",e=>{ e.stopPropagation(); $("menu").classList.toggle("show"); });
