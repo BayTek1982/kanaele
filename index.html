@@ -67,6 +67,13 @@ main{max-width:1100px;margin:0 auto;padding:14px}
 .avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;flex:none;color:#fff;object-fit:cover;background:#222}
 .imgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .imgrow .avatar{width:56px;height:56px}
+.avatar.live{box-shadow:0 0 0 3px #ff0033,0 0 14px 3px rgba(255,0,51,.55)}
+.livebadge{background:#ff0033;color:#fff;border-radius:6px;padding:1px 8px;font-weight:700;font-size:12px;animation:pulse 1.6s infinite}
+.soonbadge{background:#3a2a00;color:#ffc83d;border-radius:6px;padding:1px 8px;font-size:12px}
+.livetitle{font-size:13px;color:#ffb3c0;background:rgba(255,0,51,.10);border:1px solid rgba(255,0,51,.35);border-radius:8px;padding:6px 9px}
+.card.islive{border-color:rgba(255,0,51,.6)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+body.light .livetitle{color:#b0001f}
 .credit{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 0 8px}
 .credit a{color:var(--muted)}
 .name{font-family:var(--mono);font-weight:700;letter-spacing:-.01em;font-size:16px;word-break:break-word}
@@ -140,6 +147,8 @@ body.light .toast{background:#141a22;color:#fff}
         <button data-act="export">📋 Liste kopieren (Sicherung)</button>
         <button data-act="import">📥 Liste einfügen (Wiederherstellen)</button>
         <button data-act="reloadImgs">🖼️ Alle Kanalbilder neu laden</button>
+        <button data-act="liveSetup">🔴 Live-Anzeige einrichten</button>
+        <button data-act="liveNow">🔄 Jetzt prüfen, wer live ist</button>
       </div>
     </div>
   </div>
@@ -214,6 +223,22 @@ body.light .toast{background:#141a22;color:#fff}
     <a id="chooseOp" target="_blank" rel="noopener"><span class="ic" style="background:#ff1b2d">O</span><span>Opera<small>Mit Werbeblocker – ohne Werbung</small></span></a>
     <div class="dlgbtns"><button class="btn" data-close>Abbrechen</button></div>
   </div>
+</div>
+
+<!-- Live-Anzeige -->
+<div class="overlay" id="liveDlg">
+  <form class="dialog" id="liveForm">
+    <h2>🔴 Live-Anzeige</h2>
+    <div class="hint">Damit die App sieht, wer gerade live ist, braucht sie einen YouTube-Schlüssel (API-Schlüssel). Er wird nur auf diesem Gerät gespeichert. Danach prüft die App alle 5 Minuten, solange sie offen ist.</div>
+    <label for="liveKey">YouTube-API-Schlüssel</label>
+    <input class="field" id="liveKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+    <div class="hint" id="liveInfo"></div>
+    <div class="dlgbtns">
+      <button type="button" class="btn" id="liveDel" style="margin-right:auto;color:#ff6b81">Schlüssel löschen</button>
+      <button type="button" class="btn" data-close>Abbrechen</button>
+      <button type="submit" class="btn red">Speichern &amp; prüfen</button>
+    </div>
+  </form>
 </div>
 
 <!-- Bestätigen -->
@@ -335,8 +360,9 @@ body.light .toast{background:#141a22;color:#fff}
   let pendingImg = "", pendingOwn = false;
   function avatarHtml(i, size){
     const initial = (String(i.name).trim()[0]||"?").toUpperCase();
-    if(i.img) return `<img class="avatar" src="${esc(i.img)}" alt="" loading="lazy">`;
-    return `<div class="avatar" style="background:${colorFor(i.name)}">${esc(initial)}</div>`;
+    const lv = i.id && liveMap[i.id] && liveMap[i.id].state==="live" ? " live" : "";
+    if(i.img) return `<img class="avatar${lv}" src="${esc(i.img)}" alt="" loading="lazy">`;
+    return `<div class="avatar${lv}" style="background:${colorFor(i.name)}">${esc(initial)}</div>`;
   }
   function drawImgPrev(){
     const name = $("fName").value || "?";
@@ -399,6 +425,93 @@ body.light .toast{background:#141a22;color:#fff}
     $("fImgFile").value="";
   });
   $("fImgDel").addEventListener("click",()=>{ pendingImg=""; pendingOwn=false; drawImgPrev(); });
+
+  // ---------- Live-Anzeige (YouTube-Schnittstelle) ----------
+  let ytApiKey = ""; try{ ytApiKey = localStorage.getItem(LS_KEY+"-ytkey") || ""; }catch(e){}
+  let liveMap = {}, liveChecked = 0, liveBusy = false, liveErr = "";
+  function fmtSoon(t){
+    const d=new Date(t), now=new Date();
+    const time=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+    return d.toDateString()===now.toDateString() ? "heute "+time+" Uhr" : d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" "+time;
+  }
+  async function yt(path, params){
+    const u = "https://www.googleapis.com/youtube/v3/"+path+"?"+new URLSearchParams({...params, key: ytApiKey});
+    const r = await fetch(u); let j={}; try{ j = await r.json(); }catch(e){}
+    if(!r.ok){ const err=new Error((j.error && j.error.message) || ("Fehler "+r.status)); err.status=r.status; throw err; }
+    return j;
+  }
+  async function checkLive(manual){
+    if(!ytApiKey || liveBusy || !items.length) return;
+    liveBusy = true;
+    try{
+      // 1) Kanal-ID einmalig ermitteln und merken (1 Einheit je Kanal)
+      for(const it of [...items]){
+        if(it.cid) continue;
+        const k = ytKey(it); if(!k) continue;
+        let cid = null;
+        try{
+          if(/^UC[\w-]{22}$/.test(k)) cid = k;
+          else { const j = await yt("channels", k.startsWith("@") ? {part:"id", forHandle:k} : {part:"id", forUsername:k}); cid = j.items && j.items[0] && j.items[0].id; }
+        }catch(e){ if(e.status===400 || e.status===403) throw e; }
+        if(cid){ const cur=items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, cid}); }
+      }
+      // 2) Die letzten Videos je Kanal (1 Einheit je Kanal)
+      const owner = {};
+      await Promise.all(items.filter(i=>i.cid).map(async it=>{
+        try{
+          const j = await yt("playlistItems",{part:"contentDetails", playlistId:"UU"+it.cid.slice(2), maxResults:4});
+          (j.items||[]).forEach(x=>{ owner[x.contentDetails.videoId] = it.id; });
+        }catch(e){ if(e.status===400 || e.status===403) throw e; }
+      }));
+      // 3) Welche davon laufen gerade live? (1 Einheit je 50 Videos)
+      const ids = Object.keys(owner), map = {};
+      for(let k=0; k<ids.length; k+=50){
+        const j = await yt("videos",{part:"snippet,liveStreamingDetails", id: ids.slice(k,k+50).join(",")});
+        for(const v of (j.items||[])){
+          const st = v.snippet && v.snippet.liveBroadcastContent;
+          const own = owner[v.id]; const d = v.liveStreamingDetails || {};
+          if(st==="live") map[own] = {state:"live", vid:v.id, title:v.snippet.title, viewers:d.concurrentViewers};
+          else if(st==="upcoming" && !(map[own] && map[own].state==="live")){
+            const start = d.scheduledStartTime ? Date.parse(d.scheduledStartTime) : 0;
+            if(start && start-Date.now() < 24*3600*1000 && start-Date.now() > -3*3600*1000) map[own] = {state:"upcoming", vid:v.id, title:v.snippet.title, start};
+          }
+        }
+      }
+      liveMap = map; liveChecked = Date.now(); liveErr = "";
+      const n = Object.values(map).filter(x=>x.state==="live").length;
+      if(manual) toast(n ? `🔴 ${n} Kanal${n>1?"e sind":" ist"} gerade live` : "Gerade ist keiner deiner Kanäle live");
+    }catch(e){
+      liveErr = e.message; liveChecked = Date.now();
+      if(manual) toast("Live-Prüfung ging nicht: " + (e.status===403 ? "Schlüssel gesperrt oder Tageslimit erreicht" : e.status===400 ? "Schlüssel ungültig" : "keine Verbindung"));
+    }finally{
+      liveBusy = false; updateLiveStatus(); render();
+    }
+  }
+  function updateLiveStatus(){
+    const base = mode==="cloud" ? "☁️ Gespeichert in deinem Konto" : "Gespeichert auf diesem Gerät";
+    if(!ytApiKey){ $("status").textContent = base + (mode==="cloud"?" – auf allen Geräten":" – Sicherung über ⋮"); return; }
+    const t = liveChecked ? new Date(liveChecked).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "–";
+    $("status").textContent = base + " · " + (liveErr ? "Live-Prüfung gestört" : "Live geprüft " + t + " Uhr");
+  }
+  function openLiveDlg(){
+    $("liveKey").value = ytApiKey;
+    $("liveDel").hidden = !ytApiKey;
+    $("liveInfo").textContent = liveErr ? "Letzter Fehler: " + liveErr : (liveChecked ? "Zuletzt geprüft: " + new Date(liveChecked).toLocaleTimeString("de-DE") : "");
+    $("liveDlg").classList.add("show");
+  }
+  $("liveForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    ytApiKey = $("liveKey").value.trim();
+    try{ ytApiKey ? localStorage.setItem(LS_KEY+"-ytkey", ytApiKey) : localStorage.removeItem(LS_KEY+"-ytkey"); }catch(err){}
+    closeAll();
+    if(ytApiKey){ toast("Prüfe, wer live ist …"); checkLive(true); } else { liveMap={}; updateLiveStatus(); render(); }
+  });
+  $("liveDel").addEventListener("click", ()=>{
+    ytApiKey=""; try{ localStorage.removeItem(LS_KEY+"-ytkey"); }catch(e){}
+    liveMap={}; liveErr=""; closeAll(); updateLiveStatus(); render(); toast("Schlüssel gelöscht");
+  });
+  setInterval(()=>{ if(!document.hidden) checkLive(false); }, 5*60*1000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && Date.now()-liveChecked > 2*60*1000) checkLive(false); });
 
   // ---------- Hell / Dunkel ----------
   function applyTheme(t){
@@ -486,8 +599,10 @@ body.light .toast{background:#141a22;color:#fff}
   }
   function renderChips(){
     const cats = categories();
-    if(activeCat!=="Alle" && activeCat!=="⭐ Favoriten" && !cats.includes(activeCat)) activeCat="Alle";
-    const list = ["Alle","⭐ Favoriten",...cats];
+    const nLive = items.filter(i=>liveMap[i.id] && liveMap[i.id].state==="live").length;
+    if(activeCat==="🔴 Live" && !nLive) activeCat="Alle";
+    if(!["Alle","⭐ Favoriten","🔴 Live"].includes(activeCat) && !cats.includes(activeCat)) activeCat="Alle";
+    const list = ["Alle", ...(nLive?["🔴 Live"]:[]), "⭐ Favoriten",...cats];
     $("chips").innerHTML = list.map(c=>`<button class="chip ${c===activeCat?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
     $("catList").innerHTML = cats.map(c=>`<option value="${esc(c)}">`).join("");
   }
@@ -496,12 +611,13 @@ body.light .toast{background:#141a22;color:#fff}
 
   let imgTimer=null;
   function render(){
-    clearTimeout(imgTimer); imgTimer=setTimeout(()=>{ if(mode!=="loading") loadMissingImages(false); }, 1500);
+    clearTimeout(imgTimer); imgTimer=setTimeout(()=>{ if(mode!=="loading"){ loadMissingImages(false); if(Date.now()-liveChecked>4*60*1000) checkLive(false); } }, 1500);
     renderChips();
     const q = $("q").value.trim().toLowerCase();
     let list = items.filter(i=>{
       if(activeCat==="⭐ Favoriten" && !i.fav) return false;
-      if(activeCat!=="Alle" && activeCat!=="⭐ Favoriten" && i.cat!==activeCat) return false;
+      if(activeCat==="🔴 Live" && !(liveMap[i.id] && liveMap[i.id].state==="live")) return false;
+      if(!["Alle","⭐ Favoriten","🔴 Live"].includes(activeCat) && i.cat!==activeCat) return false;
       if(!q) return true;
       return [i.name,i.cat,i.note,i.link].some(v=>String(v||"").toLowerCase().includes(q));
     });
@@ -518,6 +634,8 @@ body.light .toast{background:#141a22;color:#fff}
     });
     // Favoriten zuerst (außer bei reiner Namenssortierung nicht nötig) – immer oben
     list.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    const isL = i => liveMap[i.id] && liveMap[i.id].state==="live" ? 1 : 0;
+    list.sort((a,b)=>isL(b)-isL(a));   // Wer live ist, steht ganz oben
 
     const favs=items.filter(i=>i.fav).length, cs=categories().length;
     const top=[...items].sort((a,b)=>(b.opens||0)-(a.opens||0))[0];
@@ -550,9 +668,13 @@ body.light .toast{background:#141a22;color:#fff}
     const meta = [];
     if(i.cat) meta.push(`<span class="badge">${esc(i.cat)}</span>`);
     const st = starsHtml(i.rating); if(st) meta.push(st);
-    if(i.opens) meta.push(`${i.opens}× geöffnet`);
-    if(i.lastOpened) meta.push(`zuletzt ${fmtDate(i.lastOpened)}`);
-    return `<div class="card"><div class="bar" style="background:${colorFor(i.cat||i.name)}"></div>
+    const L = liveMap[i.id];
+    if(L && L.state==="live") meta.unshift(`<span class="livebadge">🔴 LIVE${L.viewers?" · "+Number(L.viewers).toLocaleString("de-DE")+" Zuschauer":""}</span>`);
+    else if(L && L.state==="upcoming") meta.unshift(`<span class="soonbadge">⏰ ${L.start?"Live ab "+fmtSoon(L.start):"Live geplant"}</span>`);
+    if(i.opens) meta.push(`<span>${i.opens}× geöffnet</span>`);
+    if(i.lastOpened) meta.push(`<span>zuletzt ${fmtDate(i.lastOpened)}</span>`);
+    const liveUrl = L && L.state==="live" ? "https://www.youtube.com/watch?v="+L.vid : null;
+    return `<div class="card ${liveUrl?"islive":""}"><div class="bar" style="background:${colorFor(i.cat||i.name)}"></div>
       <div class="row">
         ${avatarHtml(i)}
         <div style="min-width:0;flex:1">
@@ -561,11 +683,13 @@ body.light .toast{background:#141a22;color:#fff}
         </div>
         <button class="fav ${i.fav?"on":""}" data-fav="${esc(i.id)}" aria-label="Favorit">★</button>
       </div>
+      ${liveUrl?`<div class="livetitle">🔴 ${esc(L.title)}</div>`:""}
       ${i.note?`<div class="note">${esc(i.note)}</div>`:""}
       <div class="actions">
-        <a class="btn red small" data-open="${esc(i.id)}" data-url="${esc(url)}" href="${esc(linkFor(url))}" target="_blank" rel="noopener">▶ Kanal öffnen</a>
+        ${liveUrl?`<a class="btn red small" data-open="${esc(i.id)}" data-url="${esc(liveUrl)}" href="${esc(linkFor(liveUrl))}" target="_blank" rel="noopener">🔴 Jetzt live ansehen</a>`:""}
+        <a class="btn ${liveUrl?"":"red "}small" data-open="${esc(i.id)}" data-url="${esc(url)}" href="${esc(linkFor(url))}" target="_blank" rel="noopener">▶ Kanal öffnen</a>
         ${base?`<a class="btn small" data-open="${esc(i.id)}" data-url="${esc(base)}/videos" href="${esc(linkFor(base+"/videos"))}" target="_blank" rel="noopener">Neueste Videos</a>
-        <a class="btn small" data-open="${esc(i.id)}" data-url="${esc(base)}/streams" href="${esc(linkFor(base+"/streams"))}" target="_blank" rel="noopener">Live</a>`:""}
+        ${liveUrl?"":`<a class="btn small" data-open="${esc(i.id)}" data-url="${esc(base)}/streams" href="${esc(linkFor(base+"/streams"))}" target="_blank" rel="noopener">Live</a>`}`:""}
         <button class="btn small" data-copy="${esc(i.id)}">🔗 Link</button>
         <button class="btn small" data-edit="${esc(i.id)}">✏️</button>
       </div>
@@ -663,6 +787,8 @@ body.light .toast{background:#141a22;color:#fff}
     else if(act==="addFromSearch"){ openDlg(null, $("q").value.trim()); }
     else if(act==="export"){ $("menu").classList.remove("show"); openIO("export"); }
     else if(act==="import"){ $("menu").classList.remove("show"); openIO("import"); }
+    else if(act==="liveSetup"){ $("menu").classList.remove("show"); openLiveDlg(); }
+    else if(act==="liveNow"){ $("menu").classList.remove("show"); if(!ytApiKey){ openLiveDlg(); } else { toast("Prüfe, wer live ist …"); checkLive(true); } }
     else if(act==="reloadImgs"){ $("menu").classList.remove("show"); toast("Kanalbilder werden geladen …"); loadMissingImages(true); }
   });
   $("addBtn").addEventListener("click",()=>openDlg());
