@@ -369,9 +369,18 @@ body.light .pbox{background:#fff}
       <div class="actions">
         <button class="btn small" id="pMerk">🔖 Merken</button>
         <button class="btn small" id="pSeen">✓ Gesehen</button>
+        <a class="btn small" id="pBrave" target="_blank" rel="noopener" style="background:#fb542b;color:#fff;font-weight:600">🎧 Im Hintergrund hören (Brave)</a>
         <a class="btn small" id="pExt" target="_blank" rel="noopener">↗ Auf YouTube öffnen</a>
         <button class="btn small" id="pCopy">🔗 Link</button>
         <button class="btn red small" id="pClose" style="margin-left:auto">✕ Schließen</button>
+      </div>
+      <div class="hint" id="pBraveHint" style="margin-top:10px;background:rgba(251,84,43,.1);border:1px solid rgba(251,84,43,.4);border-radius:10px;padding:9px 11px" hidden>
+        <b>🎧 So läuft der Ton bei ausgeschaltetem Bildschirm weiter (einmalig in Brave einrichten):</b><br>
+        1. Brave öffnen → ⋮ → <b>Einstellungen</b> → <b>Media</b> → „<b>Enable Background Audio</b>“ einschalten.<br>
+        2. Einstellungen → <b>Shields &amp; Privacy</b> → <b>Content Filtering</b> → „<b>Update</b>“ tippen.<br>
+        3. Brave neu starten. Danach hier auf „🎧 Im Hintergrund hören“ tippen, Video starten und Bildschirm ausschalten.<br>
+        <span style="opacity:.8">Hinweis: YouTube versucht das zu sperren – es kann sein, dass es zeitweise nicht klappt. Ist Brave nicht installiert, öffnet sich der Play Store.</span>
+        <div style="margin-top:6px"><button type="button" class="btn small" id="pBraveHintOk">Verstanden, nicht mehr zeigen</button></div>
       </div>
     </div>
   </div>
@@ -825,6 +834,17 @@ body.light .pbox{background:#fff}
     $("pMerk").textContent = merk.some(x=>x.vid===curVid) ? "🔖 Gemerkt ✓" : "🔖 Merken";
     $("pSeen").textContent = isSeen(curVid) ? "↺ Nicht gesehen" : "✓ Gesehen";
     $("pExt").href = linkFor(watchUrl(curVid));
+    $("pBrave").href = braveUrl(curVid, 0);
+    let hintOff = false; try{ hintOff = localStorage.getItem(LS_KEY+"-bravehinweis")==="aus"; }catch(e){}
+    $("pBraveHint").hidden = hintOff;
+  }
+  // Video in Brave öffnen (Android: gezielt die Brave-App; fehlt sie, öffnet sich der Play Store)
+  function braveUrl(vid, t){
+    const url = watchUrl(vid) + (t>5 ? "&t="+Math.floor(t)+"s" : "");
+    if(!isAndroid) return url;
+    return "intent://www.youtube.com/watch?v=" + vid + (t>5 ? "&t="+Math.floor(t)+"s" : "") +
+      "#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=" +
+      encodeURIComponent("https://play.google.com/store/apps/details?id=com.brave.browser") + ";end";
   }
   function trackProgress(){
     if(!ytPlayer || !curVid || typeof ytPlayer.getCurrentTime!=="function") return;
@@ -877,6 +897,16 @@ body.light .pbox{background:#fff}
   $("pSeen").addEventListener("click", ()=>{ toggleSeen(curVid); drawPlayerMeta(); });
   $("pCopy").addEventListener("click", ()=>copyText(watchUrl(curVid)));
   $("pExt").addEventListener("click", ()=>{ trackProgress(); if(ytPlayer) try{ ytPlayer.pauseVideo(); }catch(e){} });
+  // In Brave an derselben Stelle weiterschauen
+  $("pBrave").addEventListener("click", ()=>{
+    let t = 0;
+    try{ if(ytPlayer && ytPlayer.getCurrentTime) t = ytPlayer.getCurrentTime(); }catch(e){}
+    if(!t && prog[curVid] && !prog[curVid].seen) t = prog[curVid].t || 0;
+    $("pBrave").href = braveUrl(curVid, t);
+    trackProgress(); if(ytPlayer) try{ ytPlayer.pauseVideo(); }catch(e){}
+    if(!isAndroid) toast("Am PC öffnet sich das Video im Browser – Hintergrund-Ton funktioniert vor allem am Handy");
+  });
+  $("pBraveHintOk").addEventListener("click", ()=>{ try{ localStorage.setItem(LS_KEY+"-bravehinweis","aus"); }catch(e){} $("pBraveHint").hidden = true; });
   function drawPlayerModeBtn(){ $("playerModeBtn").textContent = playerMode==="app" ? "📺 Videos in der App abspielen ✓" : "↗ Videos im Browser öffnen ✓"; }
   drawPlayerModeBtn();
 
