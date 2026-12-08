@@ -200,7 +200,17 @@ body.light .pbox{background:#fff}
 .pmeta h3{margin:0 0 4px;font-size:16px;line-height:1.35}
 .pmeta .pch{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .pmeta .pch .avatar{width:26px;height:26px;font-size:12px}
-.pmeta .actions{margin-top:10px}
+.phead{display:flex;align-items:flex-start;gap:12px}
+.ptxt{flex:1;min-width:0}
+.pclosebtn{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#ff1744;color:#fff;font-size:22px;font-weight:700;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(255,23,68,.35)}
+.pclosebtn:active{transform:scale(.94)}
+.pacts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+@media(max-width:560px){.pacts{grid-template-columns:repeat(3,1fr)}}
+.pbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:10px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap;font-family:inherit}
+.pbtn:active{transform:scale(.97)}
+.pbtn.on{background:rgba(255,200,61,.18);border-color:rgba(255,200,61,.55)}
+.pbtn.brave{background:#fb542b;border-color:#fb542b;color:#fff}
+.pbtn.yt{background:#ff0033;border-color:#ff0033;color:#fff}
 .pclose{position:absolute;top:10px;right:10px;z-index:3}
 </style>
 </head>
@@ -364,21 +374,22 @@ body.light .pbox{background:#fff}
   <div class="pbox">
     <div class="pvid" id="pvid"><div id="pFrame"></div></div>
     <div class="pmeta">
-      <h3 id="pTitle"></h3>
-      <div class="pch" id="pCh"></div>
-      <div class="actions">
-        <button class="btn small" id="pMerk">🔖 Merken</button>
-        <button class="btn small" id="pSeen">✓ Gesehen</button>
-        <a class="btn small" id="pBrave" target="_blank" rel="noopener" style="background:#fb542b;color:#fff;font-weight:600">🎧 Im Hintergrund hören (Brave)</a>
-        <a class="btn small" id="pExt" target="_blank" rel="noopener">↗ Auf YouTube öffnen</a>
-        <button class="btn small" id="pCopy">🔗 Link</button>
-        <button class="btn red small" id="pClose" style="margin-left:auto">✕ Schließen</button>
+      <div class="phead">
+        <div class="ptxt"><h3 id="pTitle"></h3><div class="pch" id="pCh"></div></div>
+        <button class="pclosebtn" id="pClose" aria-label="Schließen" title="Schließen">✕</button>
+      </div>
+      <div class="pacts">
+        <button class="pbtn" id="pMerk">🔖 Merken</button>
+        <button class="pbtn" id="pSeen">✓ Gesehen</button>
+        <a class="pbtn brave" id="pBrave" target="_blank" rel="noopener">🎧 Brave</a>
+        <a class="pbtn yt" id="pExt" target="_blank" rel="noopener">▶ YouTube</a>
+        <button class="pbtn" id="pCopy">🔗 Link</button>
       </div>
       <div class="hint" id="pBraveHint" style="margin-top:10px;background:rgba(251,84,43,.1);border:1px solid rgba(251,84,43,.4);border-radius:10px;padding:9px 11px" hidden>
         <b>🎧 So läuft der Ton bei ausgeschaltetem Bildschirm weiter (einmalig in Brave einrichten):</b><br>
         1. Brave öffnen → ⋮ → <b>Einstellungen</b> → <b>Media</b> → „<b>Enable Background Audio</b>“ einschalten.<br>
         2. Einstellungen → <b>Shields &amp; Privacy</b> → <b>Content Filtering</b> → „<b>Update</b>“ tippen.<br>
-        3. Brave neu starten. Danach hier auf „🎧 Im Hintergrund hören“ tippen, Video starten und Bildschirm ausschalten.<br>
+        3. Brave neu starten. Danach hier auf „🎧 Brave“ tippen, Video starten und Bildschirm ausschalten.<br>
         <span style="opacity:.8">Hinweis: YouTube versucht das zu sperren – es kann sein, dass es zeitweise nicht klappt. Ist Brave nicht installiert, öffnet sich der Play Store.</span>
         <div style="margin-top:6px"><button type="button" class="btn small" id="pBraveHintOk">Verstanden, nicht mehr zeigen</button></div>
       </div>
@@ -831,8 +842,9 @@ body.light .pbox{background:#fff}
     const v = curInfo || {}; const it = v.chId ? items.find(i=>i.id===v.chId) : null;
     $("pTitle").textContent = v.title || "YouTube-Video";
     $("pCh").innerHTML = (it ? avatarHtml(it)+`<span>${esc(it.name)}</span>` : (v.chName ? `<span>${esc(v.chName)}</span>` : "")) + (v.at ? `<span>· ${esc(fmtWhen(v.at))}</span>` : "");
-    $("pMerk").textContent = merk.some(x=>x.vid===curVid) ? "🔖 Gemerkt ✓" : "🔖 Merken";
-    $("pSeen").textContent = isSeen(curVid) ? "↺ Nicht gesehen" : "✓ Gesehen";
+    const inM = merk.some(x=>x.vid===curVid), seenV = isSeen(curVid);
+    $("pMerk").textContent = inM ? "🔖 Gemerkt" : "🔖 Merken"; $("pMerk").classList.toggle("on", inM);
+    $("pSeen").textContent = seenV ? "↺ Ungesehen" : "✓ Gesehen"; $("pSeen").classList.toggle("on", seenV);
     $("pExt").href = linkFor(watchUrl(curVid));
     $("pBrave").href = braveUrl(curVid, 0);
     let hintOff = false; try{ hintOff = localStorage.getItem(LS_KEY+"-bravehinweis")==="aus"; }catch(e){}
