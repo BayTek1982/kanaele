@@ -30,12 +30,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;background:rgba(10,13,18,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 14px 10px}
+header{position:sticky;top:0;z-index:5;background:rgba(10,13,18,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 14px 10px;transition:transform .25s ease}
+header.weg{transform:translateY(-100%)}
+.tshort{display:none}
+@media(max-width:420px){.tlong{display:none}.tshort{display:inline}}
 .top{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto}
 .logo{width:38px;height:27px;border-radius:8px;background:var(--red);display:grid;place-items:center;flex:none}
 .logo:after{content:"";border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
 h1{font-family:var(--mono);letter-spacing:-.02em;font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.status{font-size:11px;color:var(--muted)}
+.status{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn{border:0;border-radius:999px;padding:9px 15px;background:var(--card2);cursor:pointer;white-space:nowrap}
 .btn:hover{background:#333}
 .btn.red{background:var(--red);color:#fff;font-weight:600}
@@ -45,15 +48,28 @@ h1{font-family:var(--mono);letter-spacing:-.02em;font-size:18px;margin:0;flex:1;
 .search{flex:1 1 220px;display:flex;align-items:center;background:#121212;border:1px solid var(--line);border-radius:999px;padding:0 12px}
 .search input{flex:1;border:0;background:transparent;padding:9px 6px;outline:none}
 .searchwrap{position:relative;flex:1 1 220px;display:flex}
-.suggest{position:absolute;left:0;right:0;top:46px;background:#212121;border:1px solid var(--line);border-radius:14px;padding:6px;max-height:min(65vh,460px);overflow:auto;z-index:12;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ctlrow{display:flex;gap:8px;flex:1 1 400px;min-width:0}
+.ctlrow .browsersel{flex:1 1 0;min-width:0}
+.ctlrow .browsersel select{flex:1;min-width:0;width:100%;text-overflow:ellipsis}
+.ctlrow #sort{flex:0 1 150px;min-width:0}
+.ctlrow #sort[hidden]{display:none}
+@media(max-width:420px){
+  .browsersel{padding:3px 3px 3px 10px}
+  .browsersel span{font-size:11px;margin-right:6px;letter-spacing:.04em}
+  .browsersel select{padding:7px 6px;font-size:14px}
+  .ctlrow #sort{flex:0 0 100px;padding:9px 6px;font-size:13.5px}
+  #tabs .tab{font-size:12.5px;padding:9px 2px}
+  .ctlrow #sort{align-self:stretch;padding-top:0;padding-bottom:0}
+}
+.suggest{position:absolute;left:0;right:0;top:46px;background:#212121;border:1px solid var(--line);border-radius:14px;padding:6px;max-height:min(45vh,420px);overflow:auto;z-index:12;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .suggest.show{display:block}
-.sgh{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 4px}
+.sgh{font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 4px}
 .sgi{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left}
 .sgi:hover{background:#333}
 .sgi .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;flex:none}
 .sgi .t{flex:1;min-width:0}
 .sgi .t b{font-weight:600}
-.sgi .t small{display:block;color:var(--muted);font-size:12px}
+.sgi .t small{display:block;color:var(--muted);font-size:13px}
 .sgi .plus{font-size:12px;background:var(--red);color:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .sgi .have{font-size:12px;color:var(--ok);white-space:nowrap}
 .sgcats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 6px}
@@ -66,9 +82,9 @@ main{max-width:1100px;margin:0 auto;padding:14px}
 @media(max-width:640px){.bento{grid-template-columns:repeat(2,1fr)}}
 .tile{background:linear-gradient(160deg,#141b26,#0e131a);border:1px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;overflow:hidden}
 .tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
-.tile .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.tile .k{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .tile .v{font-family:var(--mono);font-size:26px;font-weight:700;margin-top:2px;color:var(--acc)}
-.tile .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .bar{position:absolute;left:0;right:0;top:0;height:3px}
 .info{color:var(--muted);font-size:13px;margin:0 2px 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
@@ -89,14 +105,14 @@ body.light .livetitle{color:#b0001f}
 .latest img,.latest .nothumb{width:96px;height:54px;border-radius:7px;object-fit:cover;flex:none;background:#000;display:grid;place-items:center;color:#fff}
 .latest .lt{min-width:0;display:flex;flex-direction:column;gap:1px}
 .latest b{font-size:13.5px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.latest small{font-size:11.5px;color:var(--muted)}
+.latest small{font-size:12.5px;color:var(--muted)}
 .latest .when{color:#3dd6c6}
 body.light .latest .when{color:#0a8a7e}
 .newbadge{background:#3dd6c6;color:#04201d;border-radius:6px;padding:1px 7px;font-weight:700;font-size:12px}
-.credit{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 0 8px}
+.credit{text-align:center;font-size:13px;color:var(--muted);padding:18px 0 8px}
 .credit a{color:var(--muted)}
 .name{font-family:var(--mono);font-weight:700;letter-spacing:-.01em;font-size:16px;word-break:break-word}
-.meta{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .badge{background:#333;border-radius:6px;padding:1px 7px;color:#ddd}
 .stars{color:var(--gold);letter-spacing:1px;font-size:14px}
 .stars .off{color:#555}
@@ -120,7 +136,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .field{width:100%;background:#121212;border:1px solid var(--line);border-radius:10px;padding:10px 11px;outline:none}
 .field:focus{border-color:#666}
 textarea.field{min-height:70px;resize:vertical}
-.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
 .starpick button{background:none;border:0;font-size:28px;color:#555;cursor:pointer;padding:0 2px}
 .starpick button.on{color:var(--gold)}
 .dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
@@ -129,7 +145,7 @@ textarea.field{min-height:70px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f1f1f1;color:#0f0f0f;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .browsersel{display:flex;align-items:center;gap:0;background:var(--card2);border-radius:999px;padding:3px 3px 3px 14px}
-.browsersel span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.browsersel span{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:8px}
 .browsersel select{background:var(--red);color:#fff;font-weight:600;border-radius:999px;padding:7px 12px}
 .choose .list{max-height:60vh;overflow:auto}
 .choose a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:var(--card2);text-decoration:none;color:var(--text);margin-top:8px;font-weight:600}
@@ -160,7 +176,7 @@ body[data-theme=sepia] :is(.search,.field,.note,.dialog,.menu,.suggest){backgrou
 .menu button:hover{background:#3a3a3a}
 /* ---------- Bereiche (Kanäle / Videos / Merkliste) ---------- */
 .tabs{max-width:1100px;margin:10px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card2);border-radius:14px;padding:4px}
-.tab{border:0;background:none;border-radius:10px;padding:9px 6px;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:var(--muted)}
+.tab{border:0;background:none;border-radius:10px;padding:9px 6px;cursor:pointer;font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:var(--muted)}
 .tab.on{background:var(--bg);color:var(--text);box-shadow:inset 0 -2px 0 var(--acc)}
 .tab .cnt{font-size:11px;background:var(--acc);color:#04121a;border-radius:999px;padding:1px 7px;margin-left:4px}
 .view[hidden]{display:none!important}
@@ -181,7 +197,7 @@ body.light .vcard,body[data-theme] .vcard{background:var(--card)}
 .vinfo .avatar{width:34px;height:34px;font-size:15px}
 .vinfo .vt{flex:1;min-width:0}
 .vinfo b{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.vinfo small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.vinfo small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
 .vinfo small .when{color:#3dd6c6}
 body.light .vinfo small .when{color:#0a8a7e}
 .vbtns{display:flex;flex-direction:column;gap:4px}
@@ -194,6 +210,7 @@ body.light .vinfo small .when{color:#0a8a7e}
 .vbar .chfilter button{border:0;background:var(--card2);border-radius:999px;width:24px;height:24px;cursor:pointer}
 .dayhead{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 2px 8px;grid-column:1/-1}
 .dayhead:first-child{margin-top:0}
+.restore .dlgbtns{margin-top:10px}
 .restore{background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.45);border-radius:14px;padding:14px;margin:0 0 14px;text-align:left}
 /* ---------- Player ---------- */
 #playerDlg{align-items:center;background:rgba(0,0,0,.88);z-index:25}
@@ -229,7 +246,7 @@ body.light .pbox{background:#fff}
   <div class="top">
     <div class="logo" aria-hidden="true"></div>
     <div style="flex:1;min-width:0">
-      <h1>Meine YouTube-Kanäle</h1>
+      <h1><span class="tlong">Meine YouTube-Kanäle</span><span class="tshort">Meine Kanäle</span></h1>
       <div class="status" id="status">Wird geladen …</div>
     </div>
     <div class="menuwrap">
@@ -246,6 +263,8 @@ body.light .pbox{background:#fff}
         <button data-act="liveSetup">🔴 Live-Anzeige einrichten</button>
         <button data-act="liveNow">🔄 Jetzt prüfen, wer live ist</button>
         <button data-act="playerMode" id="playerModeBtn">📺 Videos in der App abspielen</button>
+        <button data-act="share">📤 Liste an anderes Gerät schicken</button>
+        <button data-act="notify" id="notifyBtn">🔔 Benachrichtigungen</button>
       </div>
     </div>
   </div>
@@ -254,6 +273,7 @@ body.light .pbox{background:#fff}
       <div class="search" style="flex:1">🔍<input id="q" type="search" placeholder="Suchen, z. B. Finanzfluss …" autocomplete="off"></div>
       <div class="suggest" id="suggest"></div>
     </div>
+    <div class="ctlrow">
     <label class="browsersel" title="Womit sollen Videos geöffnet werden?">
       <span>Browser</span>
       <select id="openMode" aria-label="Browser auswählen"></select>
@@ -267,6 +287,7 @@ body.light .pbox{background:#fff}
       <option value="latest">Neuestes Video zuerst</option>
       <option value="count">Am meisten geöffnet</option>
     </select>
+    </div>
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab" data-view="kanaele" style="--acc:#ff3355">📺 Kanäle</button>
@@ -277,6 +298,7 @@ body.light .pbox{background:#fff}
 </header>
 
 <main>
+  <div id="claudeHint" hidden class="restore" style="border-color:rgba(61,214,198,.45);background:rgba(61,214,198,.08)"><b>ℹ️ Das ist die Claude-Version</b><div class="hint">Videos abspielen, Live-Anzeige, Kanalbilder und Benachrichtigungen gehen nur in der vollen App: <a href="https://kanaele.kompassapps.de" target="_blank" rel="noopener" style="color:#3dd6c6">kanaele.kompassapps.de</a></div></div>
   <div id="restoreBox"></div>
   <section class="view" id="viewKanaele">
     <div class="bento" id="bento"></div>
@@ -373,6 +395,7 @@ body.light .pbox{background:#fff}
     <input type="file" id="ioFile" accept=".json,.txt,application/json" style="margin-top:10px;font-size:13px">
     <div class="dlgbtns">
       <button class="btn" data-close>Schließen</button>
+      <button class="btn" id="ioShare">📤 Teilen</button>
       <button class="btn" id="ioSave">💾 Als Datei speichern</button>
       <button class="btn red" id="ioAction">Kopieren</button>
     </div>
@@ -397,8 +420,8 @@ body.light .pbox{background:#fff}
       </div>
       <div class="hint" id="pBraveHint" style="margin-top:10px;background:rgba(251,84,43,.1);border:1px solid rgba(251,84,43,.4);border-radius:10px;padding:9px 11px" hidden>
         <b>🎧 So läuft der Ton bei ausgeschaltetem Bildschirm weiter (einmalig in Brave einrichten):</b><br>
-        1. Brave öffnen → ⋮ → <b>Einstellungen</b> → <b>Media</b> → „<b>Enable Background Audio</b>“ einschalten.<br>
-        2. Einstellungen → <b>Shields &amp; Privacy</b> → <b>Content Filtering</b> → „<b>Update</b>“ tippen.<br>
+        1. Brave öffnen → ⋮ → <b>Einstellungen</b> → <b>Medien</b> → „<b>Hintergrund-Audio aktivieren</b>“ einschalten <span style="opacity:.75">(englisch: Media → Enable Background Audio)</span>.<br>
+        2. Einstellungen → <b>Shields &amp; Datenschutz</b> → <b>Inhaltsfilterung</b> → „<b>Aktualisieren</b>“ tippen <span style="opacity:.75">(englisch: Shields &amp; Privacy → Content Filtering → Update)</span>.<br>
         3. Brave neu starten. Danach hier auf „🎧 Brave“ tippen, Video starten und Bildschirm ausschalten.<br>
         <span style="opacity:.8">Hinweis: YouTube versucht das zu sperren – es kann sein, dass es zeitweise nicht klappt. Ist Brave nicht installiert, öffnet sich der Play Store.</span>
         <div style="margin-top:6px"><button type="button" class="btn small" id="pBraveHintOk">Verstanden, nicht mehr zeigen</button></div>
@@ -474,11 +497,13 @@ body.light .pbox{background:#fff}
   try{ openMode = localStorage.getItem(LS_KEY+"-open") || "youtube"; }catch(e){}
 
   function intentFor(url, pkg){
-    // Android: Link gezielt in einer App öffnen, sonst normale Seite als Ersatz
+    // Android: Link gezielt in einer App öffnen. Fehlt die App: bei Browsern der Play Store
+    // (statt der Android-Abfrage „Öffnen mit“), bei der YouTube-App die normale Seite.
     try{
       const u = new URL(url);
+      const fb = pkg==="com.google.android.youtube" ? url : "https://play.google.com/store/apps/details?id="+pkg;
       return "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=" + pkg +
-             ";S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
+             ";S.browser_fallback_url=" + encodeURIComponent(fb) + ";end";
     }catch(e){ return url; }
   }
   // Alle wählbaren Ziele – am Android-Handy öffnet der Link gezielt in dieser App
@@ -514,7 +539,7 @@ body.light .pbox{background:#fff}
   let pendingOpenId = null;
   function showChooser(url, id){
     pendingOpenId = id;
-    $("chooseList").innerHTML = BROWSER.map(b=>`<a data-choose="1" href="${esc(urlFor(url,b.id))}" target="_blank" rel="noopener"><span class="ic" style="background:${b.bg}">${b.ic}</span><span>${esc(b.name)}<small>${esc(b.info)}</small></span></a>`).join("");
+    $("chooseList").innerHTML = BROWSER.map(b=>`<a data-choose="1" href="${esc(urlFor(url,b.id))}" target="_blank" rel="noopener"><span class="ic" style="background:${b.bg}">${b.ic}</span><span>${esc(b.name)}<small>${esc(b.info)}${isAndroid&&b.id!=="youtube"?" · fehlt er, öffnet sich der Play Store":""}</small></span></a>`).join("");
     $("chooseDlg").classList.add("show");
   }
   $("chooseList").addEventListener("click", e=>{
@@ -574,12 +599,17 @@ body.light .pbox{background:#fff}
         if(!force && it.imgFail && Date.now()-it.imgFail < WEEK) continue;
         const key = ytKey(it); if(!key) continue;
         n++;
+        if(navigator.onLine===false) break;            // offline: nichts als „nicht gefunden“ merken
+        let r;
+        try{ r = await fetch("https://unavatar.io/youtube/"+encodeURIComponent(key).replace(/^%40/,"@")+"?fallback=false"); }
+        catch(e){ break; }                             // keine Verbindung → später nochmal
+        if(r.status===429) break;                      // Tageslimit des Bilderdienstes → morgen weiter
         try{
-          const r = await fetch("https://unavatar.io/youtube/"+encodeURIComponent(key).replace(/^%40/,"@")+"?fallback=false");
           if(!r.ok) throw new Error("http "+r.status);
           const img = await shrink(await r.blob());
           const cur = items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, img, imgFail:0});
         }catch(e){
+          if(r.status>=500) continue;                  // Störung beim Dienst → nicht merken
           const cur = items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, imgFail:Date.now()});
         }
       }
@@ -624,13 +654,21 @@ body.light .pbox{background:#fff}
       // 1) Kanal-ID einmalig ermitteln und merken (1 Einheit je Kanal)
       for(const it of [...items]){
         if(it.cid) continue;
+        if(it.cidFail && Date.now()-it.cidFail < WEEK) continue;   // nicht alle 5 Minuten erneut suchen
         const k = ytKey(it); if(!k) continue;
-        let cid = null;
+        let cid = null, tried = false;
         try{
           if(/^UC[\w-]{22}$/.test(k)) cid = k;
-          else { const j = await yt("channels", k.startsWith("@") ? {part:"id", forHandle:k} : {part:"id", forUsername:k}); cid = j.items && j.items[0] && j.items[0].id; }
+          else {
+            const h = k.startsWith("@") ? k : "@"+k;           // /c/… und /user/… zuerst als @Name probieren
+            let j = await yt("channels", {part:"id", forHandle:h}); tried = true;
+            cid = j.items && j.items[0] && j.items[0].id;
+            if(!cid && !k.startsWith("@")){ j = await yt("channels", {part:"id", forUsername:k}); cid = j.items && j.items[0] && j.items[0].id; }
+          }
         }catch(e){ if(e.status===400 || e.status===403) throw e; }
-        if(cid){ const cur=items.find(x=>x.id===it.id); if(cur) await saveItem({...cur, cid}); }
+        const cur=items.find(x=>x.id===it.id);
+        if(cur && cid) await saveItem({...cur, cid, cidFail:0});
+        else if(cur && tried) await saveItem({...cur, cidFail:Date.now()});
       }
       // 2) Die letzten Videos je Kanal (1 Einheit je Kanal)
       const owner = {};
@@ -682,6 +720,7 @@ body.light .pbox{background:#fff}
         const cur = items.find(x=>x.id===id); const nv = newest[id];
         if(cur && (!cur.latest || cur.latest.vid!==nv.vid || cur.latest.title!==nv.title)) await saveItem({...cur, latest: nv});
       }
+      notifyFavs();
       const n = Object.values(map).filter(x=>x.state==="live").length;
       if(manual) toast(n ? `🔴 ${n} Kanal${n>1?"e sind":" ist"} gerade live` : "Gerade ist keiner deiner Kanäle live");
     }catch(e){
@@ -717,6 +756,40 @@ body.light .pbox{background:#fff}
   setInterval(()=>{ if(!document.hidden) checkLive(false); }, 5*60*1000);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && Date.now()-liveChecked > 2*60*1000) checkLive(false); });
 
+  // ---------- Benachrichtigungen (Favorit geht live / neues Video) ----------
+  const NOTI_KEY = LS_KEY+"-benachrichtigung", NOTI_SEEN = LS_KEY+"-gemeldet";
+  let notifyOn = false; try{ notifyOn = localStorage.getItem(NOTI_KEY)==="an" && "Notification" in window && Notification.permission==="granted"; }catch(e){}
+  function drawNotifyBtn(){ $("notifyBtn").textContent = notifyOn ? "🔔 Benachrichtigungen an ✓" : "🔕 Benachrichtigungen aus"; }
+  async function toggleNotify(){
+    if(notifyOn){ notifyOn=false; try{ localStorage.setItem(NOTI_KEY,"aus"); }catch(e){} drawNotifyBtn(); toast("🔕 Benachrichtigungen aus"); return; }
+    if(!("Notification" in window)){ toast("Dieser Browser kann keine Benachrichtigungen anzeigen"); return; }
+    let perm = Notification.permission;
+    if(perm==="default"){ try{ perm = await Notification.requestPermission(); }catch(e){} }
+    if(perm!=="granted"){ toast("Benachrichtigungen sind für diese Seite gesperrt – in den Browser-Einstellungen erlauben"); return; }
+    notifyOn = true; try{ localStorage.setItem(NOTI_KEY,"an"); }catch(e){} drawNotifyBtn();
+    if(!ytApiKey) toast("🔔 An – dafür braucht die App deinen YouTube-Schlüssel (⋮ → Live-Anzeige einrichten)");
+    else toast("🔔 An: Meldung, wenn ein Favorit live geht oder ein neues Video hat (solange die App offen ist)");
+  }
+  function notifyFavs(){
+    const seenIds = readJSON(NOTI_SEEN, null);
+    const first = !Array.isArray(seenIds);           // beim allerersten Mal nur merken, nichts melden
+    const known = new Set(first ? [] : seenIds), msgs = [];
+    for(const it of items){
+      if(!it.fav) continue;
+      const L = liveMap[it.id];
+      if(L && L.state==="live" && !known.has("L"+L.vid)){ known.add("L"+L.vid); msgs.push({t:"🔴 "+it.name+" ist live", b:L.title, vid:L.vid}); }
+      const N = it.latest;
+      if(N && N.at && Date.now()-N.at < 24*3600*1000 && !known.has("V"+N.vid)){ known.add("V"+N.vid); msgs.push({t:"🎬 Neues Video von "+it.name, b:N.title, vid:N.vid}); }
+    }
+    writeJSON(NOTI_SEEN, [...known].slice(-300));
+    if(first || !notifyOn || !msgs.length) return;
+    msgs.slice(0,3).forEach(m=>{
+      const opt = {body:m.b, icon:"icons/icon-192.png", tag:m.vid};
+      if(navigator.serviceWorker && location.protocol==="https:") navigator.serviceWorker.ready.then(r=>r.showNotification(m.t, opt)).catch(()=>toast(m.t));
+      else { try{ new Notification(m.t, opt); }catch(e){ toast(m.t); } }
+    });
+  }
+
   // ---------- Videos, Merkliste & Player ----------
   // Alles hier hat EIGENE Speicher-Namen – deine Kanal-Liste („bayazit-yt-kanaele“) wird nie verändert.
   const FEED_PER_CH = 8;
@@ -741,13 +814,17 @@ body.light .pbox{background:#fff}
 
   let view = "kanaele"; try{ view = localStorage.getItem(LS_KEY+"-view") || "kanaele"; }catch(e){}
   if(!["kanaele","videos","merk"].includes(view)) view="kanaele";
+  const inClaude = !!(window.claude && typeof window.claude.use==="function") || /claude\.ai|claudeusercontent/.test(location.hostname);
   let playerMode = "app"; try{ playerMode = localStorage.getItem(LS_KEY+"-player") || "app"; }catch(e){}
+  if(inClaude) playerMode = "extern";   // In Claude darf die Seite keine YouTube-Videos einbetten
   let hideShorts = false; try{ hideShorts = localStorage.getItem(LS_KEY+"-shorts")==="aus"; }catch(e){}
-  let videoCh = null, merkFilter = "offen";
+  let videoCh = null, merkFilter = "offen", lastVideoList = [];
+  let hideSeen = false; try{ hideSeen = localStorage.getItem(LS_KEY+"-gesehenAus")==="1"; }catch(e){}
 
   function isoDur(s){ const m=/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s||""); if(!m) return 0; return (+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0); }
   function fmtDur(sec){ sec=Math.round(sec||0); if(!sec) return ""; const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(s).padStart(2,"0"); }
-  const isShortV = v => !!(v.dur && v.dur<=180 && !v.live);
+  // Short = bis 60 Sek., oder bis 3 Min. mit „#shorts“ im Titel (normale kurze Videos bleiben sichtbar)
+  const isShortV = v => !!(v.dur && !v.live && (v.dur<=60 || (v.dur<=180 && /#shorts?\b/i.test(v.title||""))));
   // Video-Nummer aus jedem YouTube-Link holen (watch, youtu.be, shorts, live, embed – auch mitten in geteiltem Text)
   function vidFrom(s){
     s = String(s||"").trim(); if(!s) return null;
@@ -930,7 +1007,7 @@ body.light .pbox{background:#fff}
   });
   $("pBraveHintOk").addEventListener("click", ()=>{ try{ localStorage.setItem(LS_KEY+"-bravehinweis","aus"); }catch(e){} $("pBraveHint").hidden = true; });
   function drawPlayerModeBtn(){ $("playerModeBtn").textContent = playerMode==="app" ? "📺 Videos in der App abspielen ✓" : "↗ Videos im Browser öffnen ✓"; }
-  drawPlayerModeBtn();
+  drawPlayerModeBtn(); drawNotifyBtn();
 
   // ----- Bereiche -----
   function setView(v, fromBack){
@@ -940,6 +1017,7 @@ body.light .pbox{background:#fff}
       else if(v==="kanaele" && history.state && history.state.v && !history.state.ov){ ignorePop++; history.back(); }
     }
     view = v; try{ localStorage.setItem(LS_KEY+"-view", v); }catch(e){}
+    hideSuggest();
     if(v!=="videos") videoCh = null;
     window.scrollTo(0,0); render();
   }
@@ -976,10 +1054,14 @@ body.light .pbox{background:#fff}
     else if(activeCat==="🔴 Live") list = list.filter(v=>v.live || (liveMap[v.chId] && liveMap[v.chId].state==="live"));
     else if(activeCat!=="Alle") list = list.filter(v=>v.ch.cat===activeCat);
     if(hideShorts) list = list.filter(v=>!isShortV(v));
+    if(hideSeen) list = list.filter(v=>!isSeen(v.vid));
     if(q) list = list.filter(v=>[v.title, v.chName].some(s=>String(s||"").toLowerCase().includes(q)));
+    lastVideoList = list;
     const chI = videoCh ? items.find(i=>i.id===videoCh) : null;
     $("vbar").innerHTML = (chI ? `<span class="chfilter">Nur: <b>${esc(chI.name)}</b><button data-act="clearCh" aria-label="Alle Kanäle zeigen">✕</button></span>` : "")
       + `<button class="chip ${hideShorts?"on":""}" data-act="shorts">${hideShorts?"Shorts ausgeblendet":"Shorts ausblenden"}</button>`
+      + `<button class="chip ${hideSeen?"on":""}" data-act="hideSeen">${hideSeen?"Gesehene ausgeblendet":"Gesehene ausblenden"}</button>`
+      + (list.some(v=>!isSeen(v.vid)) ? `<button class="chip" data-act="allSeen">✓ Alle gesehen</button>` : "")
       + (ytApiKey ? `<button class="chip" data-act="liveNow">🔄 Aktualisieren</button>` : "");
     let h="", last="";
     for(const v of list){ const l = dayLabel(v.at); if(l!==last){ h+=`<div class="dayhead">${l}</div>`; last=l; } h+=vcardHtml(v,"feed"); }
@@ -990,7 +1072,7 @@ body.light .pbox{background:#fff}
     if(!items.length) empty.innerHTML = `<h2>Noch keine Kanäle</h2><p>Füge zuerst unter „📺 Kanäle“ deine Lieblingskanäle hinzu.</p>`;
     else if(!ytApiKey) empty.innerHTML = `<h2>Neueste Videos anzeigen</h2><p>Damit hier die neuesten Videos deiner Kanäle erscheinen, braucht die App deinen YouTube-Schlüssel (derselbe wie für die Live-Anzeige).</p><button class="btn red" data-act="liveSetup">🔑 Schlüssel eintragen</button><p style="margin-top:14px">Videos per Link merken geht auch ohne – unter „🔖 Merkliste“.</p>`;
     else if(!Object.keys(feed).length) empty.innerHTML = `<h2>Videos werden geladen …</h2><p>Das dauert nur einen Moment.</p><button class="btn" data-act="liveNow">🔄 Jetzt laden</button>`;
-    else empty.innerHTML = `<h2>Keine Videos gefunden</h2><p>${q?"Kein Video passt zu deiner Suche.":"In dieser Auswahl gibt es gerade keine Videos."}</p>`;
+    else empty.innerHTML = `<h2>Keine Videos gefunden</h2><p>${q?"Kein Video passt zu deiner Suche.":hideSeen?"Du hast hier alles gesehen 👍":"In dieser Auswahl gibt es gerade keine Videos."}</p>`;
   }
   function renderMerk(q){
     const nOpen = merk.filter(x=>!isSeen(x.vid)).length, nSeen = merk.length-nOpen;
@@ -1019,8 +1101,17 @@ body.light .pbox{background:#fff}
     $("addBtn").textContent = view==="merk" ? "+ Video" : "+ Kanal";
     if(renderTabs._v!==view){ renderTabs._v=view; $("q").placeholder = view==="kanaele" ? "Suchen, z. B. Finanzfluss …" : view==="videos" ? "Videos durchsuchen …" : "Merkliste durchsuchen …"; }
   }
+  function backupReminder(){
+    if(mode==="cloud" || items.length<3) return "";
+    let last=0, later=0; try{ last=+localStorage.getItem(LS_KEY+"-letzteSicherung")||0; later=+localStorage.getItem(LS_KEY+"-sicherungSpaeter")||0; }catch(e){}
+    if(Date.now()-later < 7*86400000) return "";
+    const days = last ? Math.floor((Date.now()-last)/86400000) : null;
+    if(days!==null && days<30) return "";
+    return `<div class="restore"><b>💾 ${days===null?"Du hast deine Kanäle noch nie gesichert":"Letzte Sicherung vor "+days+" Tagen"}</b><div class="hint">Deine ${items.length} Kanäle liegen nur auf diesem Gerät. Eine Sicherung (z. B. per WhatsApp oder E-Mail an dich selbst) schützt sie, falls das Handy kaputtgeht.</div><div class="dlgbtns" style="justify-content:flex-start">${navigator.share?'<button class="btn red small" data-act="share">📤 Jetzt sichern</button>':'<button class="btn red small" data-act="export">💾 Jetzt sichern</button>'}<button class="btn small" data-act="backupLater">Später</button></div></div>`;
+  }
   function renderRestore(){
     const box=$("restoreBox");
+    if(items.length && mode!=="loading"){ box.innerHTML = view==="kanaele" ? backupReminder() : ""; return; }
     if(mode==="loading" || items.length){ box.innerHTML=""; return; }
     const a = readJSON(AUTO_KEY, null);
     if(!a || !Array.isArray(a.items) || !a.items.length){ box.innerHTML=""; return; }
@@ -1063,7 +1154,19 @@ body.light .pbox{background:#fff}
     try{ const raw=localStorage.getItem(LS_KEY); items = raw ? JSON.parse(raw) : []; }catch(e){ items=[]; }
     if(!Array.isArray(items)) items=[];
   }
-  function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(items)); }catch(e){} autoBackup(); }
+  function saveLocal(){
+    const data = JSON.stringify(items);
+    const tryWrite = ()=>{ try{ localStorage.setItem(LS_KEY, data); return true; }catch(e){ return false; } };
+    let ok = tryWrite();
+    // Speicher voll? Zuerst Dinge freigeben, die sich neu laden lassen – deine Kanäle haben Vorrang
+    if(!ok){ try{ localStorage.removeItem(FEED_KEY); feed = {}; }catch(e){} ok = tryWrite(); }
+    if(!ok){ try{ localStorage.removeItem(AUTO_KEY); }catch(e){} ok = tryWrite(); }
+    if(!ok){
+      toast("⚠️ Speicher voll – deine letzte Änderung wurde NICHT gespeichert. Bitte über ⋮ eine Sicherung machen.");
+      return;
+    }
+    autoBackup();
+  }
 
   function useLocal(reason){
     mode="local"; loadLocal(); autoBackup();
@@ -1270,7 +1373,8 @@ body.light .pbox{background:#fff}
     document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("show"));
     if(wasPlaying) render();
     // Eigenen Zurück-Eintrag wieder entfernen, wenn per Knopf geschlossen wurde
-    if(!fromBack) setTimeout(()=>{ if(!anyOverlay() && history.state && history.state.ov){ ignorePop++; history.back(); } }, 0);
+    // nur EIN Zurück-Schritt, auch wenn mehrere Fenster direkt nacheinander geschlossen werden (sonst verlässt man die App)
+    if(!fromBack && !closeAll._pend){ closeAll._pend = true; setTimeout(()=>{ closeAll._pend = false; if(!anyOverlay() && history.state && history.state.ov){ ignorePop++; history.back(); } }, 0); }
   }
 
   // ---------- Zurück-Taste (Android) ----------
@@ -1312,6 +1416,15 @@ body.light .pbox{background:#fff}
       fav: $("fFav").checked,
       added: old ? (old.added||Date.now()) : Date.now()
     };
+    // Doppelten Kanal erkennen (gleicher @Name/Link oder gleicher Name)
+    if(!old && !e.dupOk){
+      const k = ytKey(it), nn = normN(name);
+      const dup = items.find(x=>(k && ytKey(x) && ytKey(x).toLowerCase()===k.toLowerCase()) || normN(x.name)===nn);
+      if(dup){
+        askConfirm(`„${dup.name}“ ist schon in deiner Liste. Trotzdem nochmal hinzufügen?`, ()=>{ $("dlg").classList.add("show"); const ev = new Event("submit",{cancelable:true}); ev.dupOk = true; $("form").dispatchEvent(ev); }, "Ja, trotzdem");
+        return;
+      }
+    }
     if(pendingImg){ it.img = pendingImg; it.imgOwn = !!pendingOwn || !!(old&&old.imgOwn&&old.img===pendingImg); }
     else { delete it.img; delete it.imgOwn; }
     if(old && old.link!==link && !it.imgOwn){ delete it.img; delete it.imgFail; }  // neuer Link → Bild neu laden
@@ -1326,7 +1439,7 @@ body.light .pbox{background:#fff}
     closeAll();
     askConfirm(`„${it.name}“ wirklich löschen?`, ()=>{ removeItem(it.id); toast("Gelöscht"); });
   });
-  function askConfirm(text, cb){ $("confirmText").textContent=text; confirmCb=cb; $("confirmDlg").classList.add("show"); }
+  function askConfirm(text, cb, yes){ $("confirmText").textContent=text; $("confirmYes").textContent = yes || "Ja, löschen"; confirmCb=cb; $("confirmDlg").classList.add("show"); }
   $("confirmYes").addEventListener("click",()=>{ const cb=confirmCb; confirmCb=null; closeAll(); if(cb) cb(); });
 
   // ---------- Klicks ----------
@@ -1381,6 +1494,15 @@ body.light .pbox{background:#fff}
     else if(act==="clearCh"){ videoCh = null; render(); }
     else if(act==="shorts"){ hideShorts = !hideShorts; try{ localStorage.setItem(LS_KEY+"-shorts", hideShorts?"aus":"an"); }catch(err){} render(); }
     else if(act==="autoRestore"){ autoRestore(); }
+    else if(act==="share"){ $("menu").classList.remove("show"); shareList(); }
+    else if(act==="backupLater"){ try{ localStorage.setItem(LS_KEY+"-sicherungSpaeter", String(Date.now())); }catch(err){} render(); }
+    else if(act==="notify"){ $("menu").classList.remove("show"); toggleNotify(); }
+    else if(act==="hideSeen"){ hideSeen = !hideSeen; try{ localStorage.setItem(LS_KEY+"-gesehenAus", hideSeen?"1":""); }catch(err){} render(); }
+    else if(act==="allSeen"){
+      const vs = lastVideoList.filter(v=>!isSeen(v.vid));
+      if(!vs.length){ toast("Alles schon gesehen"); }
+      else askConfirm(`${vs.length} Videos als gesehen markieren?`, ()=>{ vs.forEach(v=>{ prog[v.vid] = {...(prog[v.vid]||{}), seen:true, at:Date.now()}; }); saveProg(); render(); toast("✓ "+vs.length+" Videos als gesehen markiert"); }, "Ja, alle gesehen");
+    }
     else if(act==="playerMode"){
       $("menu").classList.remove("show");
       playerMode = playerMode==="app" ? "extern" : "app";
@@ -1413,6 +1535,8 @@ body.light .pbox{background:#fff}
   function norm(s){ return String(s||"").toLowerCase(); }
   function renderSuggest(){
     const q = norm($("q").value.trim());
+    // Nur im Bereich „Kanäle“ und erst beim Tippen – sonst verdeckt die Liste Knöpfe und Treffer
+    if(view!=="kanaele" || !q){ hideSuggest(); return; }
     const savedNames = new Set(items.map(i=>norm(i.name)));
     let h = "";
 
@@ -1420,7 +1544,7 @@ body.light .pbox{background:#fff}
     const mine = q ? items.filter(i=>[i.name,i.cat,i.note].some(v=>norm(v).includes(q))).slice(0,5) : [];
     if(mine.length){
       h += `<div class="sgh">Deine Kanäle</div>` + mine.map(i=>`<button class="sgi" data-sgmine="${esc(i.name)}">
-        <span class="dot" style="background:${colorFor(i.name)}">${esc((i.name[0]||"?").toUpperCase())}</span>
+        ${i.img?`<img class="dot" src="${esc(i.img)}" alt="" style="object-fit:cover">`:`<span class="dot" style="background:${colorFor(i.name)}">${esc((i.name[0]||"?").toUpperCase())}</span>`}
         <span class="t"><b>${esc(i.name)}</b>${i.cat?`<small>${esc(i.cat)}</small>`:""}</span></button>`).join("");
     }
 
@@ -1456,6 +1580,8 @@ body.light .pbox{background:#fff}
   }
   function hideSuggest(){ sg.classList.remove("show"); }
   $("q").addEventListener("focus", renderSuggest);
+  window.addEventListener("scroll", ()=>{ if(sg.classList.contains("show") && document.activeElement!==$("q")) hideSuggest(); }, {passive:true});
+  $("q").addEventListener("blur", ()=>setTimeout(()=>{ if(!sg.matches(":hover")) hideSuggest(); }, 250));
   $("q").addEventListener("input", renderSuggest);
   $("q").addEventListener("keydown", e=>{ if(e.key==="Enter"){ hideSuggest(); $("q").blur(); } });
   document.addEventListener("click", e=>{
@@ -1485,28 +1611,28 @@ body.light .pbox{background:#fff}
 
   // ---------- Sicherung ----------
   let ioMode="export";
-  function openIO(m){
+  function openIO(m, quiet){
     ioMode=m;
     if(m==="export"){
       $("ioTitle").textContent="Liste sichern";
       $("ioHint").textContent="Das ist deine komplette Kanal-Liste mit Merkliste. Tippe auf „Kopieren“ und speichere den Text z. B. in einer Notiz oder E-Mail – oder füge ihn bei Claude ein.";
       $("ioText").value=JSON.stringify({
         app:"Bayazit Kanäle", version:2, gesichert:new Date().toISOString(),
-        kanaele: items.map(({id,name,link,url,cat,note,rating,fav,added,cid})=>({id,name,link,url,cat,note,rating,fav,added,cid})),
+        kanaele: items.map(({id,name,link,url,cat,note,rating,fav,added,cid,img,imgOwn})=>({id,name,link,url,cat,note,rating,fav,added,cid, ...(imgOwn&&img?{img,imgOwn:true}:{})})),
         merkliste: merk.map(({vid,title,chName,thumb,dur,at,added})=>({vid,title,chName,thumb,dur,at,added,gesehen:isSeen(vid)||undefined}))
       },null,1);
-      $("ioFile").hidden=true; $("ioAction").textContent="Kopieren"; $("ioSave").hidden=false;
+      $("ioFile").hidden=true; $("ioAction").textContent="Kopieren"; $("ioSave").hidden=false; $("ioShare").hidden=!navigator.share;
     } else {
       $("ioTitle").textContent="Liste wiederherstellen";
-      $("ioHint").textContent="Füge hier eine gesicherte Liste ein (oder wähle eine Datei). Vorhandene Kanäle bleiben erhalten, neue kommen dazu.";
-      $("ioText").value=""; $("ioFile").hidden=false; $("ioFile").value=""; $("ioAction").textContent="Übernehmen"; $("ioSave").hidden=true;
+      $("ioHint").textContent="Füge hier eine gesicherte Liste ein oder wähle die Datei (z. B. die per WhatsApp/E-Mail geschickte). Vorhandene Kanäle bleiben erhalten, neue kommen dazu.";
+      $("ioText").value=""; $("ioFile").hidden=false; $("ioFile").value=""; $("ioAction").textContent="Übernehmen"; $("ioSave").hidden=true; $("ioShare").hidden=true;
     }
-    $("ioDlg").classList.add("show");
+    if(!quiet) $("ioDlg").classList.add("show");
   }
   $("ioFile").addEventListener("change",()=>{ const f=$("ioFile").files[0]; if(!f) return; f.text().then(t=>$("ioText").value=t); });
   $("ioAction").addEventListener("click", async ()=>{
     if(ioMode==="export"){
-      try{ await navigator.clipboard.writeText($("ioText").value); toast("Liste kopiert"); }
+      try{ await navigator.clipboard.writeText($("ioText").value); toast("Liste kopiert"); markBackup(); }
       catch(e){ $("ioText").select(); toast("Bitte Text markieren und manuell kopieren"); }
       return;
     }
@@ -1530,6 +1656,7 @@ body.light .pbox{background:#fff}
       if(have.has(id)) continue;
       const it={id,name:String(r.name).slice(0,80),link:String(r.link||"").slice(0,300),cat:String(r.cat||"").slice(0,40),note:String(r.note||"").slice(0,500),rating:Math.max(0,Math.min(5,+r.rating||0)),fav:!!r.fav,added:+r.added||Date.now()};
       if(typeof r.cid==="string" && /^UC[\w-]{22}$/.test(r.cid)) it.cid = r.cid;
+      if(r.imgOwn && typeof r.img==="string" && /^data:image\/(jpeg|png|webp);base64,/.test(r.img) && r.img.length<300000){ it.img = r.img; it.imgOwn = true; }
       it.url=buildUrl(it.link,it.name);
       await saveItem(it); n++;
     }
@@ -1537,6 +1664,19 @@ body.light .pbox{background:#fff}
     toast(n||nm ? [n?`${n} Kanäle`:"", nm?`${nm} Videos`:""].filter(Boolean).join(" und ")+" übernommen" : "Nichts Neues gefunden");
   });
 
+  const BACKUP_KEY = LS_KEY+"-letzteSicherung";
+  function markBackup(){ try{ localStorage.setItem(BACKUP_KEY, String(Date.now())); }catch(e){} render(); }
+  function backupText(){ if(ioMode!=="export" || !$("ioText").value) openIO("export", true); return $("ioText").value; }
+  async function shareList(){
+    const txt = backupText(), name = "kanaele-sicherung-"+new Date().toISOString().slice(0,10)+".json";
+    try{
+      const f = new File([txt], name, {type:"application/json"});
+      if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:"Meine YouTube-Kanäle", text:"Sicherung meiner Kanäle – am anderen Gerät über ⋮ → „Liste einfügen“ öffnen."}); markBackup(); toast("Liste verschickt"); return; }
+      if(navigator.share){ await navigator.share({title:"Meine YouTube-Kanäle", text:txt}); markBackup(); toast("Liste verschickt"); return; }
+    }catch(e){ if(e && e.name==="AbortError") return; }
+    openIO("export"); toast("Teilen geht hier nicht – bitte „Kopieren“ oder „Als Datei speichern“ nutzen");
+  }
+  $("ioShare").addEventListener("click", shareList);
   $("ioSave").addEventListener("click",()=>{
     try{
       const blob=new Blob([$("ioText").value],{type:"application/json"});
@@ -1544,12 +1684,27 @@ body.light .pbox{background:#fff}
       a.download="youtube-kanaele-"+new Date().toISOString().slice(0,10)+".json";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-      toast("Sicherung gespeichert");
+      toast("Sicherung gespeichert"); markBackup();
     }catch(e){ toast("Speichern nicht möglich – bitte „Kopieren“ nutzen"); }
   });
 
   drawOpenMode();
+  if(inClaude) $("claudeHint").hidden = false;
   initStore();
+  // Android/Chrome bitten, die gespeicherten Kanäle nie von selbst zu löschen (bei knappem Speicher)
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist(); }); }catch(e){}
+
+  // Kopf beim Runterscrollen ausblenden, beim Hochscrollen wieder zeigen
+  (function(){
+    let lastY = window.scrollY; const hd = document.querySelector("header");
+    window.addEventListener("scroll", ()=>{
+      const y = window.scrollY;
+      if(y < 80 || document.activeElement===$("q") || document.querySelector(".menu.show")) hd.classList.remove("weg");
+      else if(y > lastY + 6) hd.classList.add("weg");
+      else if(y < lastY - 6) hd.classList.remove("weg");
+      lastY = y;
+    }, {passive:true});
+  })();
 
   // Über das Teilen-Menü (z. B. aus der YouTube-App) geschickte Videos landen in der Merkliste
   (function(){
